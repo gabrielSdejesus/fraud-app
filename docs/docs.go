@@ -16,9 +16,100 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/accounts/{id}": {
+            "get": {
+                "tags": [
+                    "accounts"
+                ],
+                "summary": "Ver detalhes da conta",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID da Conta",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/accounts/{id}/audit": {
+            "get": {
+                "tags": [
+                    "accounts"
+                ],
+                "summary": "Ver extrato e auditoria da conta",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID da Conta",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/accounts/{id}/deposit": {
+            "patch": {
+                "tags": [
+                    "accounts"
+                ],
+                "summary": "Depositar valor na conta",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID da Conta",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Valor do depósito",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.DepositRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/transfer": {
             "post": {
-                "description": "Recebe uma transferência, aplica regras de fraude (determinística + IA) e retorna o status.",
                 "consumes": [
                     "application/json"
                 ],
@@ -46,30 +137,21 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/main.TransferResponse"
                         }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
                     }
                 }
             }
         }
     },
     "definitions": {
+        "main.DepositRequest": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number",
+                    "example": 1000
+                }
+            }
+        },
         "main.TransferRequest": {
             "type": "object",
             "properties": {

@@ -1,5 +1,11 @@
 basePath: /
 definitions:
+  main.DepositRequest:
+    properties:
+      amount:
+        example: 1000
+        type: number
+    type: object
   main.TransferRequest:
     properties:
       account_id:
@@ -31,12 +37,70 @@ info:
   title: Fintech Fraud Audit Gateway API
   version: "1.0"
 paths:
+  /accounts/{id}:
+    get:
+      parameters:
+      - description: ID da Conta
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Ver detalhes da conta
+      tags:
+      - accounts
+  /accounts/{id}/audit:
+    get:
+      parameters:
+      - description: ID da Conta
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              additionalProperties: true
+              type: object
+            type: array
+      summary: Ver extrato e auditoria da conta
+      tags:
+      - accounts
+  /accounts/{id}/deposit:
+    patch:
+      parameters:
+      - description: ID da Conta
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Valor do depósito
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/main.DepositRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Depositar valor na conta
+      tags:
+      - accounts
   /transfer:
     post:
       consumes:
       - application/json
-      description: Recebe uma transferência, aplica regras de fraude (determinística
-        + IA) e retorna o status.
       parameters:
       - description: Payload da transferência
         in: body
@@ -51,18 +115,6 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/main.TransferResponse'
-        "400":
-          description: Bad Request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal Server Error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
       summary: Processar transferência bancária
       tags:
       - transactions

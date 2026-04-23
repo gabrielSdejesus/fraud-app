@@ -35,10 +35,20 @@ func NewFraudAdvisor(url string) *FraudAdvisor {
 }
 
 func (a *FraudAdvisor) Analyze(accountID int32, amount float64, history string) (*FraudAnalysis, error) {
-	prompt := fmt.Sprintf(`Analise esta transação bancária e retorne APENAS um JSON no formato {"score": 0.0 a 1.0, "justification": "string"}.
-Conta: %d
-Valor: R$ %.2f
-Histórico: %s`, accountID, amount, history)
+	// Prompt Stuffing: Injetando regras de negócio e contexto diretamente no prompt
+	systemPrompt := `Você é um Auditor de Risco em uma Fintech. Sua missão é identificar fraudes bancárias.
+Analise a transação com base nos seguintes critérios de risco:
+1. VALOR DISCREPANTE: Valores muito acima da média histórica são altamente suspeitos.
+2. COMPORTAMENTO: Se o histórico indica estabilidade, mudanças bruscas aumentam o risco.
+3. VALORES REDONDOS: Transações muito altas com valores exatos (ex: 20000.00) podem indicar teste de limite.
+
+REGRAS DE RESPOSTA:
+- Retorne um score de 0.0 (Seguro) a 1.0 (Fraude).
+- Acima de 0.7 é considerado FRAUDE.
+- Retorne APENAS um JSON puro no formato: {"score": 0.0, "justification": "explicação curta"}`
+
+	prompt := fmt.Sprintf("%s\n\n### DADOS DA TRANSAÇÃO:\nConta: %d\nValor: R$ %.2f\nHistórico Recente: %s", 
+		systemPrompt, accountID, amount, history)
 
 	reqBody, _ := json.Marshal(OllamaRequest{
 		Model:  a.Model,
@@ -57,10 +67,11 @@ Histórico: %s`, accountID, amount, history)
 		return nil, err
 	}
 
-	// Tentar extrair o JSON da resposta da LLM
 	var analysis FraudAnalysis
 	if err := json.Unmarshal([]byte(ollamaResp.Response), &analysis); err != nil {
-		return nil, fmt.Errorf("falha ao parsear resposta da IA: %s", ollamaResp.Response)
+		// Log para debug se a IA falhar no formato JSON
+		fmt.Printf("DEBUG - Resposta bruta da IA: %s\n", ollamaResp.Response)
+		return nil, fmt.Errorf("falha ao parsear resposta da IA")
 	}
 
 	return &analysis, nil

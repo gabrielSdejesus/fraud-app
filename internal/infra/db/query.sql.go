@@ -86,6 +86,59 @@ func (q *Queries) GetAccount(ctx context.Context, id int32) (Account, error) {
 	return i, err
 }
 
+const getAccountAudit = `-- name: GetAccountAudit :many
+SELECT 
+    t.id as transaction_id,
+    t.amount,
+    t.status,
+    t.created_at as transaction_date,
+    al.fraud_score,
+    al.raw_llm_response
+FROM transactions t
+LEFT JOIN audit_logs al ON t.id = al.transaction_id
+WHERE t.account_id = $1
+ORDER BY t.created_at DESC
+`
+
+type GetAccountAuditRow struct {
+	TransactionID   int32          `json:"transaction_id"`
+	Amount          string         `json:"amount"`
+	Status          string         `json:"status"`
+	TransactionDate sql.NullTime   `json:"transaction_date"`
+	FraudScore      sql.NullString `json:"fraud_score"`
+	RawLlmResponse  sql.NullString `json:"raw_llm_response"`
+}
+
+func (q *Queries) GetAccountAudit(ctx context.Context, accountID sql.NullInt32) ([]GetAccountAuditRow, error) {
+	rows, err := q.query(ctx, q.getAccountAuditStmt, getAccountAudit, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetAccountAuditRow
+	for rows.Next() {
+		var i GetAccountAuditRow
+		if err := rows.Scan(
+			&i.TransactionID,
+			&i.Amount,
+			&i.Status,
+			&i.TransactionDate,
+			&i.FraudScore,
+			&i.RawLlmResponse,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getLastMinuteTransactions = `-- name: GetLastMinuteTransactions :many
 SELECT id, account_id, amount, status, created_at FROM transactions 
 WHERE account_id = $1 
@@ -107,6 +160,38 @@ func (q *Queries) GetLastMinuteTransactions(ctx context.Context, accountID sql.N
 			&i.AccountID,
 			&i.Amount,
 			&i.Status,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAccounts = `-- name: ListAccounts :many
+SELECT id, user_id, balance, created_at FROM accounts ORDER BY id
+`
+
+func (q *Queries) ListAccounts(ctx context.Context) ([]Account, error) {
+	rows, err := q.query(ctx, q.listAccountsStmt, listAccounts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Account
+	for rows.Next() {
+		var i Account
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Balance,
 			&i.CreatedAt,
 		); err != nil {
 			return nil, err

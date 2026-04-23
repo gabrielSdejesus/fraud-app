@@ -13,7 +13,9 @@ type Querier interface {
 	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) (AuditLog, error)
 	CreateTransaction(ctx context.Context, arg CreateTransactionParams) (Transaction, error)
 	GetAccount(ctx context.Context, id int32) (Account, error)
+	GetAccountAudit(ctx context.Context, accountID sql.NullInt32) ([]GetAccountAuditRow, error)
 	GetLastMinuteTransactions(ctx context.Context, accountID sql.NullInt32) ([]Transaction, error)
+	ListAccounts(ctx context.Context) ([]Account, error)
 	UpdateAccountBalance(ctx context.Context, arg UpdateAccountBalanceParams) error
 	UpdateTransactionStatus(ctx context.Context, arg UpdateTransactionStatusParams) error
 }

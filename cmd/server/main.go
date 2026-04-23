@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log"
 
-	_ "fraud-tech/docs" // Importar os docs gerados pelo swag
+	_ "fraud-tech/docs"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 	_ "github.com/lib/pq"
@@ -22,7 +22,6 @@ func main() {
 	cfg := LoadConfig()
 	fmt.Printf("Fraud Audit Gateway starting on port %s...\n", cfg.ServerPort)
 
-	// Conectar ao Banco de Dados
 	dbConn, err := sql.Open("postgres", cfg.DBURL)
 	if err != nil {
 		log.Fatalf("Erro ao abrir conexão com o banco: %v", err)
@@ -34,25 +33,25 @@ func main() {
 	}
 	fmt.Println("Database connection: OK")
 
-	// Inicializar Advisor e Engine
 	advisor := NewFraudAdvisor(cfg.OllamaURL)
 	engine := NewRulesEngine(dbConn, advisor)
 
-	// Inicializar API Echo
 	api := NewAPI(engine)
 	e := echo.New()
 
-	// Middlewares
 	e.Use(middleware.Logger())
 	e.Use(middleware.Recover())
 
-	// Rota do Swagger
 	e.GET("/swagger/*", echoSwagger.WrapHandler)
 
-	// Rotas
+	// Rotas de conta
+	e.GET("/accounts/:id", api.GetAccount)
+	e.GET("/accounts/:id/audit", api.GetAudit)
+	e.PATCH("/accounts/:id/deposit", api.Deposit)
+
+	// Rota de transferência
 	e.POST("/transfer", api.HandleTransfer)
 
-	// Healthcheck
 	e.GET("/health", func(c echo.Context) error {
 		return c.JSON(200, map[string]string{"status": "ok"})
 	})

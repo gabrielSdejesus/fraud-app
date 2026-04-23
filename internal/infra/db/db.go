@@ -33,8 +33,14 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.getAccountStmt, err = db.PrepareContext(ctx, getAccount); err != nil {
 		return nil, fmt.Errorf("error preparing query GetAccount: %w", err)
 	}
+	if q.getAccountAuditStmt, err = db.PrepareContext(ctx, getAccountAudit); err != nil {
+		return nil, fmt.Errorf("error preparing query GetAccountAudit: %w", err)
+	}
 	if q.getLastMinuteTransactionsStmt, err = db.PrepareContext(ctx, getLastMinuteTransactions); err != nil {
 		return nil, fmt.Errorf("error preparing query GetLastMinuteTransactions: %w", err)
+	}
+	if q.listAccountsStmt, err = db.PrepareContext(ctx, listAccounts); err != nil {
+		return nil, fmt.Errorf("error preparing query ListAccounts: %w", err)
 	}
 	if q.updateAccountBalanceStmt, err = db.PrepareContext(ctx, updateAccountBalance); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateAccountBalance: %w", err)
@@ -62,9 +68,19 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing getAccountStmt: %w", cerr)
 		}
 	}
+	if q.getAccountAuditStmt != nil {
+		if cerr := q.getAccountAuditStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getAccountAuditStmt: %w", cerr)
+		}
+	}
 	if q.getLastMinuteTransactionsStmt != nil {
 		if cerr := q.getLastMinuteTransactionsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getLastMinuteTransactionsStmt: %w", cerr)
+		}
+	}
+	if q.listAccountsStmt != nil {
+		if cerr := q.listAccountsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listAccountsStmt: %w", cerr)
 		}
 	}
 	if q.updateAccountBalanceStmt != nil {
@@ -119,7 +135,9 @@ type Queries struct {
 	createAuditLogStmt            *sql.Stmt
 	createTransactionStmt         *sql.Stmt
 	getAccountStmt                *sql.Stmt
+	getAccountAuditStmt           *sql.Stmt
 	getLastMinuteTransactionsStmt *sql.Stmt
+	listAccountsStmt              *sql.Stmt
 	updateAccountBalanceStmt      *sql.Stmt
 	updateTransactionStatusStmt   *sql.Stmt
 }
@@ -131,7 +149,9 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		createAuditLogStmt:            q.createAuditLogStmt,
 		createTransactionStmt:         q.createTransactionStmt,
 		getAccountStmt:                q.getAccountStmt,
+		getAccountAuditStmt:           q.getAccountAuditStmt,
 		getLastMinuteTransactionsStmt: q.getLastMinuteTransactionsStmt,
+		listAccountsStmt:              q.listAccountsStmt,
 		updateAccountBalanceStmt:      q.updateAccountBalanceStmt,
 		updateTransactionStatusStmt:   q.updateTransactionStatusStmt,
 	}
