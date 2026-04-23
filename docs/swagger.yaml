@@ -1,0 +1,69 @@
+basePath: /
+definitions:
+  main.TransferRequest:
+    properties:
+      account_id:
+        example: 1
+        type: integer
+      amount:
+        example: 500
+        type: number
+      merchant:
+        example: Amazon
+        type: string
+    type: object
+  main.TransferResponse:
+    properties:
+      fraud_score:
+        example: 0
+        type: number
+      message:
+        example: Transação processada com sucesso
+        type: string
+      status:
+        example: approved
+        type: string
+    type: object
+host: localhost:8085
+info:
+  contact: {}
+  description: Microserviço de auditoria de transações com IA (Ollama).
+  title: Fintech Fraud Audit Gateway API
+  version: "1.0"
+paths:
+  /transfer:
+    post:
+      consumes:
+      - application/json
+      description: Recebe uma transferência, aplica regras de fraude (determinística
+        + IA) e retorna o status.
+      parameters:
+      - description: Payload da transferência
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/main.TransferRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.TransferResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Processar transferência bancária
+      tags:
+      - transactions
+swagger: "2.0"

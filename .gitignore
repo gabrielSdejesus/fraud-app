@@ -1,0 +1,25 @@
+# Docker
+.docker/
+.docker/db_data/
+.docker/ollama_data/
+
+# Go
+bin/
+main
+go.sum
+vendor/
+
+# Environment
+.env
+*.env.local
+
+# IDEs/System
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Superpowers/Gemini
+.superpowers/
+.gemini/
+docs/superpowers/

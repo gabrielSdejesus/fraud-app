@@ -1,0 +1,101 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "description": "Microserviço de auditoria de transações com IA (Ollama).",
+        "title": "Fintech Fraud Audit Gateway API",
+        "contact": {},
+        "version": "1.0"
+    },
+    "host": "localhost:8085",
+    "basePath": "/",
+    "paths": {
+        "/transfer": {
+            "post": {
+                "description": "Recebe uma transferência, aplica regras de fraude (determinística + IA) e retorna o status.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "transactions"
+                ],
+                "summary": "Processar transferência bancária",
+                "parameters": [
+                    {
+                        "description": "Payload da transferência",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.TransferRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/main.TransferResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "main.TransferRequest": {
+            "type": "object",
+            "properties": {
+                "account_id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "amount": {
+                    "type": "number",
+                    "example": 500
+                },
+                "merchant": {
+                    "type": "string",
+                    "example": "Amazon"
+                }
+            }
+        },
+        "main.TransferResponse": {
+            "type": "object",
+            "properties": {
+                "fraud_score": {
+                    "type": "number",
+                    "example": 0
+                },
+                "message": {
+                    "type": "string",
+                    "example": "Transação processada com sucesso"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "approved"
+                }
+            }
+        }
+    }
+}
